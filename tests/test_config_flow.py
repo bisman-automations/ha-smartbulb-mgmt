@@ -157,3 +157,53 @@ async def test_reconfigure_to_configured_switch_aborts(hass: HomeAssistant) -> N
     assert result2["type"] is FlowResultType.ABORT
     assert result2["reason"] == "already_configured"
     assert entry.data[CONF_SWITCH_ENTITY] == "switch.porch_switch"
+
+
+async def _loaded_entry(hass: HomeAssistant) -> MockConfigEntry:
+    hass.states.async_set("switch.porch_switch", "off", {"friendly_name": "Porch"})
+    hass.states.async_set("light.porch_dimmer", "off", {"friendly_name": "Dimmer"})
+    hass.states.async_set("light.porch_bulb", "off")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="switch.porch_switch",
+        title="Porch",
+        data={
+            CONF_SWITCH_ENTITY: "switch.porch_switch",
+            CONF_BULB_ENTITIES: ["light.porch_bulb"],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_reconfigure_reloads_once(hass: HomeAssistant, caplog) -> None:
+    """Reconfiguring a running entry restarts the sync once, through the flow."""
+    entry = await _loaded_entry(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    with patch(
+        "custom_components.smartbulb_mgmt.async_setup_entry", return_value=True
+    ) as setup:
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_SWITCH_ENTITY: "light.porch_dimmer"}
+        )
+        await hass.async_block_till_done()
+    assert entry.data[CONF_SWITCH_ENTITY] == "light.porch_dimmer"
+    assert setup.call_count == 1
+    assert "update listener" not in caplog.text
+
+
+async def test_options_reload_once(hass: HomeAssistant) -> None:
+    """Saving the options restarts the sync once with the new bulbs."""
+    entry = await _loaded_entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with patch(
+        "custom_components.smartbulb_mgmt.async_setup_entry", return_value=True
+    ) as setup:
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_BULB_ENTITIES: ["light.porch_dimmer"]}
+        )
+        await hass.async_block_till_done()
+    assert entry.options[CONF_BULB_ENTITIES] == ["light.porch_dimmer"]
+    assert setup.call_count == 1

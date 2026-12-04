@@ -202,8 +202,13 @@ class SmartBulbMgmtConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return SmartBulbMgmtOptionsFlow()
 
 
-class SmartBulbMgmtOptionsFlow(config_entries.OptionsFlow):
-    """Handle options flow for Smart Bulb Management."""
+class SmartBulbMgmtOptionsFlow(config_entries.OptionsFlowWithReload):
+    """Handle options flow for Smart Bulb Management.
+
+    Saving reloads the entry; Reconfigure reloads through
+    ``async_update_reload_and_abort``. There is no update listener, which
+    Home Assistant reports when combined with those.
+    """
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
