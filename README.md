@@ -73,7 +73,7 @@ integration** and search for **Smart Bulb Management**.
 
 ## Repairs
 
-If the switch or one of the bulbs is deleted or renamed, a repair under **Settings > System > Repairs** names it. Pick the switch again with **Reconfigure**, or update the bulbs with **Configure**. The repair goes away by itself once that's done.
+If you give the switch, a bulb or the holiday entity a new entity ID, Smart Bulb Management follows it by itself. If the switch or one of the bulbs is deleted, a repair under **Settings > System > Repairs** names it. Pick the switch again with **Reconfigure**, or update the bulbs with **Configure**. The repair goes away by itself once that's done.
 
 ## Troubleshooting
 

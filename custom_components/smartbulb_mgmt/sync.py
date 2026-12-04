@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 import logging
 from time import monotonic
@@ -121,7 +121,7 @@ class SmartBulbSync:
                 self.hass, [self.switch_entity], self._handle_switch_change
             ),
             async_track_entity_registry_updated_event(
-                self.hass, self.watched_entities, self._handle_registry_update
+                self.hass, self.followed_entities, self._handle_registry_update
             ),
             async_at_started(self.hass, self._async_check_missing),
         ]
@@ -137,6 +137,12 @@ class SmartBulbSync:
     def watched_entities(self) -> list[str]:
         """Return the switch and bulbs: the entities a repair is raised for."""
         return [self.switch_entity, *self.bulb_entities]
+
+    @property
+    def followed_entities(self) -> list[str]:
+        """Return every entity this entry names, to follow when renamed."""
+        holiday = [e for e in (self.holiday_entity, self.holiday_control_entity) if e]
+        return [*self.watched_entities, *holiday]
 
     # Helpers -------------------------------------------------------------
 
@@ -281,7 +287,13 @@ class SmartBulbSync:
             return
         if monotonic() < self.ignore_bulbs_until:
             return
-        if not _is_real(event.data.get("new_state")):
+        new_state: State | None = event.data.get("new_state")
+        if not _is_real(new_state):
+            return
+        old_state: State | None = event.data.get("old_state")
+        if old_state is not None and old_state.state == new_state.state:
+            # A color or brightness change (Holiday Lighting rotating colors)
+            # can't change whether any bulb is on.
             return
 
         any_bulb_on = any(
@@ -324,12 +336,42 @@ class SmartBulbSync:
         elif action == "create":
             self.missing.discard(data["entity_id"])
         elif action == "update" and (old := data.get("old_entity_id")):
-            if old in self.watched_entities:
-                self.missing.add(old)
+            if old in self.followed_entities:
+                # A new entity ID for the same switch, bulb or holiday entity:
+                # follow it.
+                self._async_follow_rename(old, data["entity_id"])
+                return
             self.missing.discard(data["entity_id"])
         else:
             return
         self._async_update_issues()
+
+    @callback
+    def _async_follow_rename(self, old: str, new: str) -> None:
+        """Save the new entity ID of the switch, a bulb or a holiday entity; reload."""
+
+        def swap(conf: Mapping[str, Any]) -> dict[str, Any]:
+            out = dict(conf)
+            if out.get(CONF_SWITCH_ENTITY) == old:
+                out[CONF_SWITCH_ENTITY] = new
+            for key in (CONF_HOLIDAY_ENTITY, CONF_HOLIDAY_CONTROL_ENTITY):
+                if out.get(key) == old:
+                    out[key] = new
+            bulbs = out.get(CONF_BULB_ENTITIES)
+            if isinstance(bulbs, list) and old in bulbs:
+                out[CONF_BULB_ENTITIES] = [new if b == old else b for b in bulbs]
+            return out
+
+        entry = self.entry
+        changes: dict[str, Any] = {
+            "data": swap(entry.data),
+            "options": swap(entry.options),
+        }
+        if entry.unique_id == old:
+            changes["unique_id"] = new
+        _LOGGER.info("%s: following %s, now %s", entry.title, old, new)
+        self.hass.config_entries.async_update_entry(entry, **changes)
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
 
     @callback
     def _async_update_issues(self) -> None:

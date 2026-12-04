@@ -42,9 +42,15 @@ tests.
   pressing On only turns on bulbs that are off and leaves colors alone.
 - **Unique ID** is the switch entity ID. Reconfigure updates it with the
   switch; the entry title follows only if it was still the switch's name.
+- **Renames are followed** (0.2.0): a new entity ID for the switch, a bulb or
+  a holiday entity (`followed_entities`) is written into the entry's data and
+  options where the old one was (and the unique ID, for the switch), then the
+  entry reloads (`_async_follow_rename`).
 - **Repairs** (`switch_missing`, `bulbs_missing`) are checked once Home
   Assistant has started and on entity registry changes, and removed with the
   entry. They aren't fixable flows: the text points to Reconfigure / Configure.
+- **Bulbs to switch** only looks at on/off changes: a bulb that stays on while
+  its color or brightness changes is skipped before any other work.
 
 ## Open decisions
 

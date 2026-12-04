@@ -189,3 +189,16 @@ async def test_unload_stops_syncing(hass: HomeAssistant) -> None:
     await _settle(hass)
 
     assert light_on == []
+
+
+async def test_bulb_color_change_does_not_touch_switch(hass: HomeAssistant) -> None:
+    """Colors rotating on a bulb that stays on aren't an on/off change."""
+    hass.states.async_set(SWITCH, "off")
+    hass.states.async_set(BULB_1, "on", {"rgb_color": [255, 0, 0]})
+    hass.states.async_set(BULB_2, "off")
+    switch_on = async_mock_service(hass, "switch", "turn_on")
+    await _setup(hass)
+
+    hass.states.async_set(BULB_1, "on", {"rgb_color": [0, 255, 0]})
+    await _settle(hass)
+    assert switch_on == []
