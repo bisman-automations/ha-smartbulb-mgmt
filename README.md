@@ -65,6 +65,7 @@ integration** and search for **Smart Bulb Management**.
 - **Default color and brightness.** When the switch turns the bulbs on, it can set a default RGB color or color temperature and a brightness.
 - **Holiday Lighting.** While the Holiday Lighting status is **On**, turning the switch on only switches on bulbs that are off and leaves the holiday colors alone, unless **Override holiday lighting** is on. Turning the switch off turns the bulbs off; with **Turn off Holiday Lighting control entity when switch turns Off**, it also turns off the Holiday Lighting switch you pick, so the show doesn't start again tonight.
 - **Switch reconnecting.** If the switch drops off the network and comes back, nothing happens to the bulbs: only real presses count.
+- **Bulbs reconnecting.** If a bulb drops off the network and comes back (after a power cut many bulbs come back on), the switch is left alone. A switch that is offline isn't sent anything.
 
 ## Changing settings
 

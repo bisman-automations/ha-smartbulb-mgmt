@@ -202,3 +202,41 @@ async def test_bulb_color_change_does_not_touch_switch(hass: HomeAssistant) -> N
     hass.states.async_set(BULB_1, "on", {"rgb_color": [0, 255, 0]})
     await _settle(hass)
     assert switch_on == []
+
+
+@pytest.mark.parametrize("offline", [STATE_UNAVAILABLE, "unknown"])
+async def test_bulb_reconnecting_on_leaves_switch_alone(
+    hass: HomeAssistant, offline: str
+) -> None:
+    """0.2.1: a bulb that comes back online On is not someone switching it."""
+    hass.states.async_set(SWITCH, "off")
+    hass.states.async_set(BULB_1, "off")
+    hass.states.async_set(BULB_2, "off")
+    switch_on = async_mock_service(hass, "switch", "turn_on")
+    await _setup(hass)
+
+    hass.states.async_set(BULB_1, offline)
+    await _settle(hass)
+    hass.states.async_set(BULB_1, "on")
+    await _settle(hass)
+    assert switch_on == []
+
+    # A bulb first appearing after setup doesn't move the switch either.
+    hass.states.async_remove(BULB_2)
+    await _settle(hass)
+    hass.states.async_set(BULB_2, "on")
+    await _settle(hass)
+    assert switch_on == []
+
+
+async def test_offline_switch_is_not_called(hass: HomeAssistant) -> None:
+    """0.2.1: a bulb change doesn't call a switch that is offline."""
+    hass.states.async_set(SWITCH, STATE_UNAVAILABLE)
+    hass.states.async_set(BULB_1, "off")
+    hass.states.async_set(BULB_2, "off")
+    switch_on = async_mock_service(hass, "switch", "turn_on")
+    await _setup(hass)
+
+    hass.states.async_set(BULB_1, "on")
+    await _settle(hass)
+    assert switch_on == []

@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-18
+
+### Fixed
+
+- **Bulbs coming back online leave the switch alone.** With **Two-way sync** on, a bulb that dropped off the network and came back on (many bulbs come back on after a power cut), or that showed up again when Home Assistant started, turned the wall switch on as if someone had switched the bulb. Only real changes count now, as they already did for the switch.
+- **No commands to an offline switch.** When the switch was unavailable, a bulb change still sent it an on or off command, which failed and filled the log with warnings. It's now skipped.
+
 ## [0.2.0] - 2026-12-04
 
 ### Changed
@@ -31,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Diagnostics download.
 - A switch that drops off the network and comes back isn't treated as a press, and light commands that fail are logged as warnings.
 
+[0.2.1]: https://github.com/bisman-automations/ha-smartbulb-mgmt/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/bisman-automations/ha-smartbulb-mgmt/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/bisman-automations/ha-smartbulb-mgmt/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bisman-automations/ha-smartbulb-mgmt/releases/tag/v0.1.0

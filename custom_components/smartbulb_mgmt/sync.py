@@ -288,10 +288,13 @@ class SmartBulbSync:
         if monotonic() < self.ignore_bulbs_until:
             return
         new_state: State | None = event.data.get("new_state")
-        if not _is_real(new_state):
-            return
         old_state: State | None = event.data.get("old_state")
-        if old_state is not None and old_state.state == new_state.state:
+        # As with the switch, only a change between real states counts: a
+        # bulb that comes back online (after a power cut many bulbs come
+        # back On) or first appears is reporting, not being switched.
+        if not _is_real(new_state) or not _is_real(old_state):
+            return
+        if old_state.state == new_state.state:
             # A color or brightness change (Holiday Lighting rotating colors)
             # can't change whether any bulb is on.
             return
@@ -301,7 +304,11 @@ class SmartBulbSync:
             for entity_id in self.bulb_entities
         )
         switch_state = self.hass.states.get(self.switch_entity)
-        if switch_state and (switch_state.state == STATE_ON) == any_bulb_on:
+        if not _is_real(switch_state):
+            # An offline or missing switch can't be moved; the call would
+            # only fail.
+            return
+        if (switch_state.state == STATE_ON) == any_bulb_on:
             return
 
         self.ignore_switch_until = monotonic() + SYNC_COOLDOWN_SECONDS
